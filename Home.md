@@ -1,3 +1,5 @@
+<img width="683" height="444" alt="{949E4720-8C2A-436C-B3B0-B34D127268C9}" src="https://github.com/user-attachments/assets/8946e879-d12a-48a6-9089-41760d92d560" />
+
 # Pullcept
 
 人間と複数の独立した AI セッションが、一つのローカルな会話面（部屋）を共有するためのデスクトップアプリケーションです。
