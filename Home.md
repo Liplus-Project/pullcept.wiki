@@ -1,4 +1,4 @@
-<img width="680" height="454" alt="{84246274-5A99-4755-A786-42032D489D7D}" src="https://github.com/user-attachments/assets/5a78b2ab-7355-400f-a993-d4aa5a4c10af" />
+<img width="680" height="454" alt="Pullcept" src="https://github.com/user-attachments/assets/40a8a24e-9fc3-46ac-ac22-29a63337a37d" />
 
 
 # Pullcept
