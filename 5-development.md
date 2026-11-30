@@ -2,7 +2,7 @@
 
 ## フロントエンドの責務（#379）
 
-`src/main.ts` は画面の組み立てと部屋・トピック・発言の連携を持つ。席の表示語と使用量の判定は `src/seat-status.ts` の純粋関数が持ち、部屋が返事を待っているかは呼び出し側が渡す。端末、選択中の席、トピックごとの選択、席の読み戻し、PTY の購読と破棄、出力の静けさを測るタイマー、起動・再開・終了、席の統計と活動通知の適用は `src/session-controller.ts` の factory が所有する。外へ渡すのは照会と操作であり、内部の Map は渡さない。破棄済みの席へ遅れて届く PTY の callback と、購読待ちの間に破棄された席の listener もここで拒否・解除する。
+`src/main.ts` は画面の組み立て（DOM の要素の取得、部分どうしで共有する状態、`main()` の起動とリスナーの結線、各部分の factory の生成）を持つ。画面の部分ごとの描画と操作は `src/screen/` に、`src/styles/` の CSS と同じ単位で置く（#616）。`base.ts`（ボタンの絵・話し手の色相・時刻の書き方）、`titlebar.ts`（部屋の見出し・窓のボタン）、`layout.ts`（二つの欄の開け閉め）、`room.ts`（部屋のスクロールと考え中の行）、`messages.ts`（発言の描画・許可の確認・宛先の待ち・本文のリンクとコード・添付の表示）、`composer.ts`（宛先の候補・添付・送信。エディター本体は `src/composer.ts`）、`diagnostics.ts`（診断の欄）、`topics.ts`（トピックの一覧・名前の変更・削除の確認）、`participants.ts`（参加者の欄・行のメニュー・参加）、`end-confirm.ts`（席の終了とアプリの終了の確認）である。`base.ts` は `main.ts` の名前を読まないので普通の export で、他は `create…(deps)` の factory であり、`main.ts` に残る名前は `deps` を通して読み書きする。席の表示語と使用量の判定は `src/seat-status.ts` の純粋関数が持ち、部屋が返事を待っているかは呼び出し側が渡す。端末、選択中の席、トピックごとの選択、席の読み戻し、PTY の購読と破棄、出力の静けさを測るタイマー、起動・再開・終了、席の統計と活動通知の適用は `src/session-controller.ts` の factory が所有する。外へ渡すのは照会と操作であり、内部の Map は渡さない。破棄済みの席へ遅れて届く PTY の callback と、購読待ちの間に破棄された席の listener もここで拒否・解除する。
 
 `src/account-dialog.ts` は編集中の draft、環境変数の描画、avatar の仮編集、character ファイルの競合確認、起動プレビュー、MCP の欄とフォームの wiring を所有する。保存するアカウント一覧は main の設定であり、必要な読み書きと再描画は明示した依存で渡す。表示倍率と文字サイズの保存・復元・キー操作は `src/display-settings.ts` が持ち、端末の文字サイズは session 側の操作へ渡す。共通の型は `src/contracts.ts` に置く。各 factory は main を import せず、import 自体は DOM に触らない。wiring は main の既存の初期化順で呼ぶ。
 
@@ -41,7 +41,7 @@ webhook の通知（#169）のうち、ブリッジへ書く三つの行、ブ�
 
 ステータスラインのスクリプトそのものは `sidecar/test/status-line.test.mjs` が持つ（`npm run sidecar:test`）。部屋の在る場所に受け口を立て、CLI と同じ形で走らせて、**アプリへ届く body と端末へ出る 1 行の両方**を読む。片方だけでは足りない——送る側が壊れてもバーは出るし、バーが空でも body は届くためである。
 
-発言と入力欄の `` ``` `` の枠（#348）のうち、どこが枠になるか（`findCodeFences`）と、本文を地の文とコードに分けること（`splitCodeFences`）は `src/composer.ts` に置く。入力欄のエディター（#354）が送る文字列と読み戻し（`textFromBlocks` / `docFromText`）、貼り付けとコピー（`pasteText` / `textFromSlice`）、キーに結ぶコマンド（`lineBreak` / `leaveCodeDown` / `enterCodeUp` / `backspaceInCode`）も同じファイルに、ページの無い所で走る形で置く。キーのコマンドは ProseMirror のコマンド（状態を受け取り、変更を返す関数）であり、カーソルが見えている最後・最初の行にあるかどうか（折り返しを数えるため画面が要る）だけは呼ぶ側から渡す。`sidecar/test/composer.test.mjs` と `sidecar/test/code-fence.test.mjs` は `tsx` の `tsImport` で `src/composer.ts` をそのまま読み込んで走らせる（`npm run sidecar:test`）。閉じていない枠の中の `添付:` を添付として読まないこと（`splitAttachments`）は `src/main.ts` に残り、`code-fence.test.mjs` がそれを取り出し、`src/composer.ts` の関数を横に置いて走らせる（TypeScript の AST から関数を取り出して実行する）。Enter で送ること、`` ``` `` で枠になる入力規則、言語のボタンと一覧、日本語入力はエディターの画面が要るため、実機で見る。
+発言と入力欄の `` ``` `` の枠（#348）のうち、どこが枠になるか（`findCodeFences`）と、本文を地の文とコードに分けること（`splitCodeFences`）は `src/composer.ts` に置く。入力欄のエディター（#354）が送る文字列と読み戻し（`textFromBlocks` / `docFromText`）、貼り付けとコピー（`pasteText` / `textFromSlice`）、キーに結ぶコマンド（`lineBreak` / `leaveCodeDown` / `enterCodeUp` / `backspaceInCode`）も同じファイルに、ページの無い所で走る形で置く。キーのコマンドは ProseMirror のコマンド（状態を受け取り、変更を返す関数）であり、カーソルが見えている最後・最初の行にあるかどうか（折り返しを数えるため画面が要る）だけは呼ぶ側から渡す。`sidecar/test/composer.test.mjs` と `sidecar/test/code-fence.test.mjs` は `tsx` の `tsImport` で `src/composer.ts` をそのまま読み込んで走らせる（`npm run sidecar:test`）。閉じていない枠の中の `添付:` を添付として読まないこと（`splitAttachments`）は `src/screen/messages.ts` にあり、`code-fence.test.mjs` がそれを factory の本体から取り出し、`src/composer.ts` の関数を横に置いて走らせる（TypeScript の AST から関数を取り出して実行する）。Enter で送ること、`` ``` `` で枠になる入力規則、言語のボタンと一覧、日本語入力はエディターの画面が要るため、実機で見る。
 
 画面に入れるライブラリを足したり版を上げたりしたら、`node scripts/third-party-notices.mjs` で `THIRD-PARTY-NOTICES.txt` を作り直す（#354）。ファイルは `src/composer.ts` が読み込むパッケージを起点に、`package-lock.json` の依存（peer を含む）をたどり、各パッケージが `node_modules` に持つ LICENSE の本文を写す。許すライセンス（MIT・BSD・ISC・Apache-2.0）の外のものや LICENSE の無いものがあれば、作らずに止まる。`sidecar/test/third-party-notices.test.mjs` は、ファイルが今のロックファイルから作ったものと一致しないとき、`src/composer.ts` が一覧に無いパッケージを読み込んだとき、インストーラーの同梱物（`src-tauri/tauri.conf.json` の `bundle.resources`）から外れたときに落ちる。Rust の crate を足したり版を上げたりしたら、`node scripts/rust-notices.mjs` で `THIRD-PARTY-NOTICES-RUST.txt` を作り直す（#360、cargo と crate のソースが要る）。許すライセンスの外のもの（名前を挙げた MPL-2.0 の 5 件を除く）や、ライセンスのファイルが無く `scripts/rust-licences/` にも挙げていないものがあれば止まる。テストは cargo を使わず、ファイルが挙げる crate と版が `src-tauri/Cargo.lock` にすべてあることを確かめる。
 
@@ -57,13 +57,15 @@ webhook の通知（#169）のうち、ブリッジへ書く三つの行、ブ�
 
 追記の順序については、この面に確かめるものは無い——順序は床の判定と同じロックの内側で決まっており、その順序付け自体は既に `crates/room-floor/` が持っている。
 
+CI と CD の Rust は stable に追随させず、1.99.1 に固定している（#589。workflow の `RUST_TOOLCHAIN`）。rustc 1.100.0 から、build script の `OUT_DIR` が一段深くなった（`build/<pkg>/<hash>/out`。run 45024777733 のログ）。tauri-build 2.6.3 は `OUT_DIR` の三つ上を target dir とみなし（`src/lib.rs` 537–543 行）、GNU ターゲットでは `target_dir.join("build")` を読む（694 行）。新しい形ではその場所が無く、build script が `os error 3` で落ちる。tauri-build はこの形を 2.7.0 から扱う（`target_dir_from_out_dir` が祖先の `build` を探す）が、2.7 系は tauri-utils 2.10 を、つまり tauri 2.12 を要する。tauri の版上げは CI の修正の範囲を超えるため、ここでは toolchain の固定で済ませた。固定を外すのは tauri を 2.12 以降へ上げるときである。1.99.1 は CI が最後に通った stable であり、Rust のキャッシュのキーはこの版を含む（別の toolchain で作った target を戻さない）。
+
 CI が実行するもの:
 
 | コマンド | 対象 |
 |---|---|
 | `npm run build` | フロントエンドの型検査とビルド |
 | `npm run sidecar:check` | サイドカーの型検査 |
-| `npm run sidecar:test` | サイドカーの往復ハーネス（channel を宣言しないこと、部屋からの `post` フレームを会話へ流さないこと、札と `role` を述べる作法。#195。`say_to_room` の `to` の一つの名前と名前の並び、宛先の作法。#204。本文の `@名前` が宛先になることを述べる作法。#206。名前を差し込んだ `instructions` が 1024 字以内であること、道具の説明へ移した作法の全文。#273）、webhook の受信に使うブリッジの宣言と push の形と終わり方（#169）、発言の本文から URL とパスを切り出す画面の関数（`src/main.ts` の `linkPieces` を取り出して実行する。scheme、パスの形、末尾の句読点と括弧、改行と空白がそのまま返ること。#349） |
+| `npm run sidecar:test` | サイドカーの往復ハーネス（channel を宣言しないこと、部屋からの `post` フレームを会話へ流さないこと、札と `role` を述べる作法。#195。`say_to_room` の `to` の一つの名前と名前の並び、宛先の作法。#204。本文の `@名前` が宛先になることを述べる作法。#206。名前を差し込んだ `instructions` が 1024 字以内であること、道具の説明へ移した作法の全文。#273）、webhook の受信に使うブリッジの宣言と push の形と終わり方（#169）、発言の本文から URL とパスを切り出す画面の関数（`src/screen/messages.ts` の `linkPieces` を取り出して実行する。scheme、パスの形、末尾の句読点と括弧、改行と空白がそのまま返ること。#349） |
 | `cargo check --target x86_64-pc-windows-gnu` | アプリのコンパイル |
 | `cargo run --locked --manifest-path scripts/window-icon-check/Cargo.toml` | Windows の large icon（#381）。既存 ICO を独立した検証用 exe に埋め込み、本番 helper の呼び出し後、100 回の表示・最小化・復帰・非表示・題変更と窓の破棄後にハンドルが有効なこと、small icon と foreground を変えないこと。稼働中の Pullcept には触れない。resource compiler と linker の形式を揃えるため、target を指定せず native Windows host で走らせる |
 | `cargo test --test conpty_exit`（`portable-pty-patch`） | ConPTY の終わり方（#130）。自分で終わった子がコード付きで回収され、master を持つ間は出力が終わらず、捨てると終わること。別のスレッドが `wait` している子を複製した killer で止められ、待ちが返ること。Windows でだけ走る |
@@ -183,6 +185,8 @@ git add --renormalize src-tauri/Cargo.toml
 ## Native relay の回帰境界（#419）
 
 `cargo test --manifest-path crates/codex-remote/Cargo.toml` は実際の control transport をローカル偽 WebSocket backend に接続する。Bearer header と experimental initialize、応答 ID の照合、通知と承認要求を応答と取り違えないこと、timeout 後に socket を捨てること、遅延応答と席終了の拒否、起動時 enable より前／後に届く明示 disable の順序、非対応 API をサニタイズして再試行可能に保つことを検証する。実 Codex・認証・モデルは使わない。
+
+`gateway` のテストは、`hooks/list` が自席の `threadId` だけの形と、自席の作業フォルダーを指す `cwds`（`threadId: null` を伴う形を含む）を中継し、別席の thread、数値の `threadId`、`threadId` と `cwds` の同時指定、別のフォルダーを含む `cwds`、空の `cwds` を拒否すること、作業フォルダーが解決できない席では両方の形を拒否すること、答えの各項目の `cwd` が席の作業フォルダーと一致しないときに答えを返さないことを確かめる（#587）。`config/batchWrite` については、TUI の `/hooks` の形（`hooks.state` の upsert で、自席の一覧に在る管理されていない hook の `enabled` を真偽値で、`trusted_hash` をその時点の `currentHash` で書くもの）を中継し、一覧に無い hook・ランチャーが止めている style hook・管理された hook（`isManaged` が欠けたものを含む）への書き込み・古い hash や null の信頼・`enabled` と `trusted_hash` 以外の欄や別の型の値・ほかの keyPath（有効な edit と並んだ場合を含む）・`replace`・`filePath` の指定・未知の欄を拒否すること、一覧は一回の書き込みで使い切り、席の作業フォルダーの外を指す一覧や作業フォルダーが解決できない席では拒否すること、`config/value/write` などほかの設定メソッドは閉じたままであることを確かめる。偽 backend を使うテストは、gateway が書き込みのたびに `hooks/list` を聞き直し、TUI が以前に見た hash の信頼を native へ送らず、現在の hash の信頼だけを通すことを確かめる。`tests/native_shared.rs` は、style hook を止めた席の gateway がその hook への書き込みを拒否し、止めていない gateway を通した現在の hash の信頼が native の `hooks/list` で `trusted` に戻ること、古い hash と null は gateway で拒否され、null は native（0.162.1）でも `configValidationError` になることを確かめる（#596）。`tests/native_shared.rs`（`CODEX_TEST_NATIVE` に固定の CLI を指定したときだけ走る）は、0.162.1 の backend が `threadId` を無視して自分の作業フォルダーを列挙する答えを gateway が拒否し、`threadId: null` を伴う自席の cwd 指定は通り、別席の cwd は通らないことを確かめる。
 
 `mcp-config` の `codex::remote` は安定して衝突しない保存先、最後の global `sqlite_home` 設定、ephemeral 操作、純粋な ID 相関と秘密を含まない失敗、期限の正規化を検証する。`sidecar/test/codex-remote-ui.test.mjs` は実画面モジュールへ invoke / QR renderer / DOM / 時計を代入し、閉じた後の private reply、QR の遅延完了、期限切れ、非表示、席終了、epoch 変更、非対応の再試行を検証する。`frontend-lifecycle.test.mjs` は旧アカウントの既定 OFF と opt-in の保存・再読込、app-server 解除時の remote 解除を含む。
 
