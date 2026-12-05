@@ -1,5 +1,17 @@
 # 起動とアカウント
 
+> 「[アカウント](#アカウント)」より前の節（アカウント設定の保存から作業ディレクトリまで）の内容は、機能ごとの要求仕様と構成のページへ移している。以下の本文は移行が終わるまでそのまま残す。食い違うときは新しいページが正である。
+>
+> - 構成: [席の起動の構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/seat-launch-architecture.md)
+> - 要求仕様: [アカウント設定の保存](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-save.md)
+> - 要求仕様: [Codex CLI の起動と再開](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-launch.md)
+> - 要求仕様: [Codex のキャラ選択](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-character.md)
+> - 要求仕様: [アカウントから読み込み役を用意する](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-style-setup.md)
+> - 要求仕様: [Codex の席を app-server 経由で起動する](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-app-server.md)
+> - 要求仕様: [起動オプション](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/launch-options.md)
+> - 要求仕様: [再開コマンド](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/resume-command.md)
+> - 要求仕様: [作業ディレクトリ](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/working-directory.md)
+
 ## アカウント設定の保存（#547）
 
 「保存」は設定の書き込み成功後も窓を開いたままにし、新規作成後は同じ ID の編集へ移る。「閉じる」と Escape は、開いてから（または最後に保存に成功してから）欄を一つも操作していなければそのまま閉じる。操作していれば、アプリ内の確認（`#account-close-dialog`、`window.confirm` は使わない）で「保存して閉じる」「保存せずに閉じる」「キャンセル」を問う（#549）。焦点は「キャンセル」に置き、確認での Escape も同じ答えで、窓と書きかけの欄はそのまま残る。「保存せずに閉じる」は未保存分を捨てて閉じ、「保存して閉じる」は保存に成功したときだけ閉じる（失敗すれば理由を出して窓に残る）。操作の有無は人が欄に入力・変更したかで決め、値を元に戻しても操作したものとして問う。両ボタンは通常時の背景を透明にし、文字・枠・キーボードフォーカスを保つ。保存中はフォーム操作と閉じる操作を止め、失敗時は理由を窓に表示して編集を続けられる。アカウント設定の保存に失敗した変更はアカウント一覧へ確定しない。キャラクター本文・画像・MCP サーバーのファイルは別々の書き込みであり、一部が済んだ後の再試行では同じ対象を使う。新規 MCP サーバーの作成済み ID を保持し、画像や設定保存の再試行で重複作成しない。保存しているあいだはフォームを触れなくし、ボタンの文字は変えずに横へ「保存中…」を出す。成功したらそこを「保存しました」にして3秒で消す（#561）。メイン画面下の状態表示は窓の後ろに隠れるため（#557）。
@@ -164,6 +176,23 @@ Claude Code の起動する行へアプリが足すのは `--settings` の JSON 
 `npm run tauri dev` ではアプリのプロセス cwd が `src-tauri/` になるため、暗黙のフォールバックはセッションを `src-tauri/` で起動させ、`.mcp.json` もそこへ書く。作業ディレクトリはユーザーの選択であって、アプリのプロセスがたまたま居た場所ではない。作業ディレクトリを持たないアカウントにはホームディレクトリを prefill するが、これは既定値ではなく prefill である。画面に出ていないディレクトリでセッションを起動しない。
 
 ## アカウント
+
+> この節（「`.mcp.json` の登録単位」の手前まで）の内容は、機能ごとの要求仕様と構成のページへ移している。以下の本文は移行が終わるまでそのまま残す。食い違うときは新しいページが正である。
+>
+> - 構成: [アカウントの構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/account-architecture.md)
+> - 要求仕様: [アカウント](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/accounts.md)
+> - 要求仕様: [部屋の道具の名を起動時に渡す](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/room-tool-prompt.md)
+> - 要求仕様: [Claude Code の席のキャラクター](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-character.md)
+> - 要求仕様: [キャラクターの本文の編集](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/character-file.md)
+> - 要求仕様: [アカウントの環境変数](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-env.md)
+> - 要求仕様: [起動の行に載せられない値](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/launch-field-check.md)
+> - 要求仕様: [アカウントの画像](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-avatar.md)
+> - 要求仕様: [アカウントの窓の見た目](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-dialog-view.md)
+> - 要求仕様: [アカウント設定の保存](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-save.md)
+> - 要求仕様: [アカウントの削除](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-delete.md)
+> - 要求仕様: [アカウントの一覧](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-panel.md)
+> - 要求仕様: [アカウントの席と繋ぎ直し](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/account-seats.md)
+> - 要求仕様: [既存設定からの移行](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/config-migration.md)
 
 アカウントは、起動していなくても存在する同一性である。作る、残る、起動する、止める。名簿は「今つながっている人」ではなく「誰が居るか」を示す面になる。
 
@@ -447,6 +476,18 @@ Windows ではセッションの起動が `cmd.exe /C` を通る（`src-tauri/sr
 
 ## `.mcp.json` の登録単位
 
+> この節（「Codex の席が利用上限で止まったとき」の手前まで）の内容は、機能ごとの要求仕様と構成のページへ移している。以下の本文は移行が終わるまでそのまま残す。食い違うときは新しいページが正である。
+>
+> - 構成: [席の起動の構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/seat-launch-architecture.md)
+> - 構成: [席の報告の構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/seat-report-architecture.md)
+> - 要求仕様: [部屋のサーバの登録](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/room-registration.md)
+> - 要求仕様: [他の部屋の登録を起動しない](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/sibling-registrations.md)
+> - 要求仕様: [Claude Code の席のステータスライン](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-status-line.md)
+> - 要求仕様: [Claude Code の席の hook](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-hooks.md)
+> - 要求仕様: [Codex の席の rollout](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-rollout.md)
+> - 要求仕様: [セッションの値と使用率](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/session-facts.md)
+> - 要求仕様: [席の様子](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/seat-activity.md)
+
 `.mcp.json` の登録鍵はアカウントと部屋の組ごとに分ける。名前は `pullcept-room-<slug>-<hash>` であり、**アカウント id と部屋（トピック）の id だけから決まる**。slug はアカウント id から作り、hash は二つの id の組から作る。
 
 **部屋を鍵に入れるのは、一つのアカウントが同時に複数の部屋に居られるためである（#141、決定4）。** 二つのトピックで同じアカウントを起動すると、どちらもそのアカウントの作業ディレクトリへ書く。鍵がアカウントだけであれば、後の起動が前の起動のエントリ——部屋の id を含む——を、前のセッションが走っている間に書き換える。#40 と同じ形が一つ軸をずらして現れる。部屋を URL（パス）で分ける形は採らない。起動時の「アドレスが違う登録は死んだ登録」という掃除（下記）が他の部屋の登録を消すためである。同じ実行の部屋はアドレスを共有するため、鍵に部屋を入れればその掃除は変えずに済む。
@@ -624,6 +665,17 @@ Claude Code の席には、制限を問い合わせる口が無い。ログイ�
 
 ### Codex の席が利用上限で止まったとき（#294）
 
+> この節から「ニックネーム」の手前までの内容は、機能ごとの要求仕様と構成のページへ移している。以下の本文は移行が終わるまでそのまま残す。食い違うときは新しいページが正である。
+>
+> - 構成: [利用上限の構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/usage-limit-architecture.md)
+> - 要求仕様: [Codex の席の利用上限](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-usage-limit.md)
+> - 要求仕様: [席の様子](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/seat-activity.md)（app-server の知らせ）
+> - 要求仕様: [起動とサイドカーの対応](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/sidecar-admission.md)
+> - 要求仕様: [Claude Code の親の利用上限](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-usage-limit.md)
+> - 要求仕様: [利用上限の知らせの移行](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/limit-notice-migration.md)
+> - 要求仕様: [解除予定時刻の再開の指示](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-resume.md)
+> - 要求仕様: [再開の指示を切る](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/resume-notice.md)
+
 **Claude Code の席では手作りの hook がしていること（止まったら知らせ、解除後に再開させる）を、Codex の席ではアプリが担う。** Codex には「エラーで止まった」ときの hook が無い（#290）。Claude Code の席の挙動は変えない——以下はどれも Codex CLI の席だけに働く。
 
 **止まったことは rollout から読む。使用率からは読まない。** 利用上限で止まったターンは、rollout に `event_msg` / `task_complete` の行を書き、その `payload.error.codex_error_info` が `usage_limit_exceeded` である（2026-10-05、0.160.0 の実セッションで観測）。アプリは五欄と同じ見張り（上記）でこの行を読み、その席を「止まった」とする。rollout の使用率は止まった席で 99.0 のまま動かず（#290）、100% を待つ形では「制限中」が出なかった。パネルの「制限中」はこの判定から出し（`session-stats` の `limited`）、Codex の席では使用率の 100% を見ない。
@@ -785,6 +837,17 @@ installer は元 hook を同じ folder の一意な `.legacy-*.ps1` に byte 一
 **設定は、指示を打つ時点で読む。** 起動の時点で持たないので、稼働中の席にも次の解除から効く。`Claude Code` では解除予定時刻が来たとき（と、止まったときの知らせを出すとき）、`Codex CLI` では解除を確かめたときに `config.json` を読む（`config::resume_notice_enabled`）。読めない、またはアカウントが無ければ入として扱う。切ったまま解除予定を過ぎた `Claude Code` の席は、その予定を捨てる——後で入に戻しても、次の拒否が解除予定を名指すまでは打たない。
 
 ### ニックネーム（#383）
+
+> この節からファイルの終わりまでの内容は、機能ごとの要求仕様と構成のページへ移している。以下の本文はそのまま残す。食い違うときは新しいページが正である。
+>
+> - 構成: [スマホ接続の構成](https://github.com/Liplus-Project/pullcept/blob/main/docs/system/codex-remote-architecture.md)
+> - 要求仕様: [ニックネーム](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/nickname.md)
+> - 要求仕様: [Claude Code の席へスマホから接続する](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/claude-remote-control.md)
+> - 要求仕様: [Codex の席へスマホから接続する](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-remote-control.md)（中継が「別の接続が使用中」と断るときを含む）
+> - 要求仕様: [共通の Codex 接続](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-shared-backend.md)（Windows の専用DB保存先を含む）
+> - 要求仕様: [席の関所](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/codex-seat-gateway.md)
+> - 要求仕様: [参加者と状態の読み出し](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/room-status.md)（部屋の `status`）
+> - 要求仕様: [作業記録と判断待ち](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/work-status.md)（作業メモと自動 plan）
 
 Account.nickname は任意の文字列で、作成・編集時に保存する。null・未設定・空白のみは name を呼称として使う。name は元の名前という表示属性であり、nickname が設定されていれば宛先の別名にしない。人間・Claude Code・Codex CLI（PTY と app-server）・汎用 CLI は同じ呼称を使用する。MCP サーバ通知は nickname/name の対応を投稿時に読むが、従来どおり席を取らず宛先候補には出ない。キャラクターや CLI の設定・個人の実値は変更しない。
 
