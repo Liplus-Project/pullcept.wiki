@@ -16,6 +16,7 @@
 - **R-8 来る前の発言があることを席に伝える** — そのトピックに既に発言が在り、かつ起動が再開の線に入らなかった席には、`instructions` のさかのぼりの一行を「来る前の発言がある」形に替えて伝える。件数は伝えず、アプリが代わりに読み出しを呼ぶこともしない。
 - **R-9 トピックの削除** — トピックは一覧から消せる（題の無い行も、走っているセッションを持つトピックも）。消す前に必ず確認のダイアログを出し、走っているセッションがあれば止まることを述べる。消すときは、そのトピックで起動した席を止め、トピックのファイル・添付・印・作業記録を消し、最後に索引の項目を消し、部屋を捨てる。開いているトピックを消したら、新しいトピックへ移る。
 - **R-10 題** — 題は最初の発言の冒頭から一度だけ作り、後から手で変えられる。既に名前のあるトピックの名前を最初の発言で上書きしない。
+- **R-11 別トピックを読む** — `read_room_history` は任意の `topic`（トピックの ID）を受け、名指したトピックのそれまでの発言を R-7 と同じ形で返す。名指さなければ R-7 のとおり自分のトピックを読む。読み取りだけであり、名指したトピックへ着席せず、その部屋を開かず、投稿もしない。読めるのは索引に在るか、この実行で開いているトピックだけで、それ以外の名前と、どの部屋にも着いていない接続には理由を返す。`list_room_topics` はトピックごとに ID・題・最終発言日時・件数だけを返し、本文は返さない。どちらもセッションが呼んだときだけ動き、アプリは代わりに呼ばない。
 
 ## 適用範囲
 
@@ -37,26 +38,28 @@
 - **R-9** — 確認で取り消すと何も消えない。消すと、そのトピックの席が止まり、ファイル・添付・印・作業記録・索引の項目が消え、他のトピックのものは残る。
   - 失敗時: 途中で失敗すると「項目は在るがファイルが無い」状態が一覧に残り、押し直せば消える。索引の項目だけを消してファイルを残すことはしない（次の読み出しで復活するため）。
 - **R-10** — 最初の発言の冒頭が題になり、先に手で付けた名前は変わらない。
+- **R-11** — 別のトピックを名指した読み出しはそのトピックの発言を返し、そのトピックの部屋も名簿も変わらない。知らない名前と、部屋に着いていない接続には理由が返る。一覧の各項目は四つの欄だけを持ち、発言の本文を含まない。いずれも床に何も置かない。
 
 ## 確認方法
 
-- **R-1** — `topic-index` の `a_title_is_the_first_line_collapsed_and_cut`（題の作り方）。遅延生成は未。
-- **R-2** — 未。
-- **R-3** — `mcp-config` の `the_transcript_of_a_session_sits_under_the_slug_of_its_directory`、`a_directory_too_long_to_spell_out_names_no_transcript`、`the_transcript_a_kind_names_is_the_layout_of_the_cli_it_names`、`the_resume_line_of_a_kind_names_where_the_id_goes`、`explicit_native_resume_and_missing_transcript`。起動時に記録を外す動作は未。
+- **R-1** — `topic-index` の `a_title_is_the_first_line_collapsed_and_cut`（題の作り方）。最初の発言までファイルも行も無いこと、起動が新しいトピックを開くことは `src-tauri` の `room::floor_log_requirements_tests::a_topic_is_written_down_by_its_first_post_and_a_launch_opens_a_new_one`。席の起動で索引ができることは未（CI で CLI の席を起動しない）。
+- **R-2** — `src-tauri` の `room::floor_log_requirements_tests::opening_another_topic_leaves_the_first_room_as_it_was`。起動先が押した時点のトピックであることと、削除で部屋を捨てることは未（画面と席の起動を通す操作で、CI では走らない）。
+- **R-3** — `mcp-config` の `the_transcript_of_a_session_sits_under_the_slug_of_its_directory`、`a_directory_too_long_to_spell_out_names_no_transcript`、`the_transcript_a_kind_names_is_the_layout_of_the_cli_it_names`、`the_resume_line_of_a_kind_names_where_the_id_goes`、`explicit_native_resume_and_missing_transcript`。起動時に再開の線を選び、会話ファイルの無い記録を外し、在り処を知らない種別では外さないことは `src-tauri` の `session::resume_requirements_tests::a_launch_resumes_only_a_conversation_that_is_there_and_drops_a_record_that_is_not`。
 - **R-4** — `mcp-config` の `the_claude_code_kind_hands_over_the_session_id_itself`、`a_session_id_is_substituted_wherever_the_account_wrote_it`、`options_with_no_placeholder_declare_no_session_id`、`options_naming_the_placeholder_declare_a_session_id`。
-- **R-5** — `topic-index` の `forgetting_a_session_leaves_the_topic_and_the_other_accounts`、`forgetting_takes_only_the_id_it_was_told_about`。終了の観測から外すまでは未。
-- **R-6** — 未。
-- **R-7** — `sidecar/test/round-trip.test.mjs`「say_to_room reaches the room, and the room pushes nothing back」（読み出しの往復と `request_id` による対応）。件数の上限は未。
+- **R-5** — `topic-index` の `forgetting_a_session_leaves_the_topic_and_the_other_accounts`、`forgetting_takes_only_the_id_it_was_told_about`。終了の観測から外すまでは未（再開で起動した CLI が名簿に現れずに終わることを CI で起こせない）。
+- **R-6** — 未（再開を含む席の起動を CI で行わない）。
+- **R-7** — `sidecar/test/round-trip.test.mjs`「say_to_room reaches the room, and the room pushes nothing back」（読み出しの往復と `request_id` による対応）。件数の既定と上限は `src-tauri` の `room::requirements_tests::a_pull_pages_fifty_by_default_and_two_hundred_at_most`。
 - **R-8** — `sidecar/test/round-trip.test.mjs`「a session seated in a topic that already holds posts is told so」、`mcp-config` の `the_unseen_history_flag_is_written_only_for_a_seat_that_has_one`、`topic-index` の `a_topic_with_posts_is_told_from_one_without_them`。
-- **R-9** — `topic-index` の `deleting_takes_the_file_and_the_entry_together`、`removing_only_the_entry_lets_the_next_read_resurrect_the_topic`、`deleting_one_topic_leaves_the_others_where_they_were`、`deleting_an_entry_whose_file_is_missing_is_not_a_failure`、`deleting_a_topic_takes_its_attachments_and_only_its_own`、`deleting_a_topic_takes_its_mailboxes_and_only_its_own`、`topic_delete_takes_only_its_work_journal`。確認ダイアログと席の停止は未。
-- **R-10** — `topic-index` の `a_title_is_the_first_line_collapsed_and_cut`。手で付けた名前を守ることは未。
+- **R-9** — `topic-index` の `deleting_takes_the_file_and_the_entry_together`、`removing_only_the_entry_lets_the_next_read_resurrect_the_topic`、`deleting_one_topic_leaves_the_others_where_they_were`、`deleting_an_entry_whose_file_is_missing_is_not_a_failure`、`deleting_a_topic_takes_its_attachments_and_only_its_own`、`deleting_a_topic_takes_its_mailboxes_and_only_its_own`、`topic_delete_takes_only_its_work_journal`、`deleting_takes_the_sqlite_file_and_every_old_jsonl`。確認のダイアログ（題の無い行、走っているセッションの名前）は `tests/topic-list.browser.test.mjs`「topic-list R-7 to R-9: …」。席の停止と、開いているトピックを消したときの移り先は未（CI で席を起動しない）。
+- **R-10** — `topic-index` の `a_title_is_the_first_line_collapsed_and_cut`、`src-tauri` の `room::floor_log_requirements_tests::a_name_given_by_hand_is_not_taken_by_the_first_post`。
+- **R-11** — `src-tauri` の `room::cross_topic_requirements_tests::a_pull_reads_another_topic_only_by_name_and_seats_nothing_there`（読む先の決め方、知らない名前、部屋に着いていない接続、着席しないこと）、`room::cross_topic_requirements_tests::the_topic_list_names_id_title_last_post_and_count_only`（一覧の欄）。件数と最後の発言は `topic-index` の `a_summary_counts_the_posts_and_names_the_last_one_said`。サイドカーの `topic` の送り方・一覧の書き方・自分のトピックの印・床に何も置かないことは `sidecar/test/round-trip.test.mjs`「say_to_room reaches the room, and the room pushes nothing back」。Codex の席の承認は `mcp-config` の `codex.rs` のテスト（`list_room_topics` の `approval_mode`）。
 
 ## 実現
 
-- [crates/topic-index/src/lib.rs](https://github.com/Liplus-Project/pullcept/blob/main/crates/topic-index/src/lib.rs) — 索引、発言の有無、記録の取り消し、削除
+- [crates/topic-index/src/lib.rs](https://github.com/Liplus-Project/pullcept/blob/main/crates/topic-index/src/lib.rs) — 索引、発言の有無、件数と最後の発言（`summary`）、記録の取り消し、削除
 - [crates/mcp-config/src/lib.rs](https://github.com/Liplus-Project/pullcept/blob/main/crates/mcp-config/src/lib.rs) — 種別ごとの再開の一行・id の渡し方・会話ファイルの場所（`Cli::transcript_path`）、`PULLCEPT_UNSEEN_HISTORY` の書き込み
 - [src-tauri/src/session.rs](https://github.com/Liplus-Project/pullcept/blob/main/src-tauri/src/session.rs) — 起動の解決、再開先の取り消し
-- [src-tauri/src/room.rs](https://github.com/Liplus-Project/pullcept/blob/main/src-tauri/src/room.rs) — トピックごとの部屋、読み出し（`history`）
-- [src-tauri/src/room_log.rs](https://github.com/Liplus-Project/pullcept/blob/main/src-tauri/src/room_log.rs) — トピックの削除
-- [sidecar/src/index.ts](https://github.com/Liplus-Project/pullcept/blob/main/sidecar/src/index.ts) — `read_room_history`、さかのぼりの一行
+- [src-tauri/src/room.rs](https://github.com/Liplus-Project/pullcept/blob/main/src-tauri/src/room.rs) — トピックごとの部屋、読み出し（`history`、別トピックの `topic`）、一覧（`topics`）
+- [src-tauri/src/room_log.rs](https://github.com/Liplus-Project/pullcept/blob/main/src-tauri/src/room_log.rs) — トピックの削除、席向けの一覧（`topic_listings`）
+- [sidecar/src/index.ts](https://github.com/Liplus-Project/pullcept/blob/main/sidecar/src/index.ts) — `read_room_history`（`topic`）、`list_room_topics`、さかのぼりの一行
 - [src/screen/topics.ts](https://github.com/Liplus-Project/pullcept/blob/main/src/screen/topics.ts) — 一覧、削除の確認

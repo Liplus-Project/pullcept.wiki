@@ -7,7 +7,7 @@
 ## 要求
 
 - **R-1 寸法** — アカウントの窓の幅の上限は `70rem`、高さの上限は `58rem` とし、それぞれ画面の寸法から `3rem` を引いた範囲に収める。本文だけをスクロールさせ、下の削除・保存・閉じるのボタンは表示し続ける。狭い画面では項目のメニューを上の横並びにする。
-- **R-2 オン／オフの並び** — app-server 方式・スマホから接続（Codex、Claude Code の Remote Control）・利用上限の解除後の再開の三つは、項目名とその下の説明を左、スライド式のオン／オフを右に並べる。項目の中の名前と説明は近く、項目どうしは上下の余白と細い区切り線で分ける。狭い窓でもこの並びを保ち、項目名と説明は折り返す。
+- **R-2 オン／オフの並び** — app-server 方式・スマホから接続（Codex、Claude Code の Remote Control）・利用上限の解除後の再開・ハートビート（#683）は、項目名とその下の説明を左、スライド式のオン／オフを右に並べる。項目の中の名前と説明は近く、項目どうしは上下の余白と細い区切り線で分ける。狭い窓でもこの並びを保ち、項目名と説明は折り返す。
 - **R-3 スイッチの作り** — スイッチはネイティブの checkbox に switch の役割と、項目名・説明との関連付けを持たせる。項目名のクリック・Space キー・フォーカスの表示・無効の状態・種別に応じた非表示を保ち、明暗の両方のテーマで状態を区別できる。
 - **R-4 保存は「決定」で** — スイッチを変えても、保存は窓の保存の操作で行う。設定の値と、保存・起動・再開の動作はスイッチの見た目で変わらない。
 - **R-5 項目に分ける** — 窓の欄は、左の項目の一覧と右のその項目の欄に分ける。項目は「基本」（名前・種別・色・画像）、「キャラクター」（キャラクター名・本文の欄）、「起動」（作業ディレクトリ・CLI コマンド・種別ごとの起動の設定・起動オプション・`CLI（汎用）` の再開コマンド・走る行・起動の行に載らない値の知らせ）、「環境変数」、「サーバ」（種別 `mcp` のサーバの設定）である。どの項目を持つかは種別が決め、`admin` は「基本」だけ、起動する三つの種別は「基本」「キャラクター」「起動」「環境変数」、`mcp` は「基本」と「サーバ」を持つ。窓は開くたびに「基本」で開き、種別を変えて今の項目が無くなれば「基本」へ戻る。狭い窓（幅 `34rem` 以下）では項目の一覧が上のタブの列になり、欄の名前も箱の上へ移る。
@@ -31,10 +31,13 @@
 
 ## 確認方法
 
-- **R-1**〜**R-3** — 未。
+- **R-1** — `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-1: …」。
+- **R-2** — `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-2: …」。
+- **R-3** — `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-3: …」。
 - **R-4** — `sidecar/test/frontend-lifecycle.test.mjs`「legacy accounts default remote off; opting in requires app-server and round-trips on save」「resume prompt switch: legacy accounts are on, off round-trips, shown only for Claude Code and Codex CLI」「Claude Code remote switch mirrors --rc / --remote-control in the options and edits them (#432)」、`tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」。
-- **R-5** — `tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」（項目の切り替え）。種別ごとの項目の網羅は未。
-- **R-6**・**R-7** — 未。
+- **R-5** — `tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」（項目の切り替え）。種別ごとの項目と、開くたびに「基本」から始まることは `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-5: …」。
+- **R-6** — `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-6: the sections are one form: …」（書きかけが消えないこと、保存が見えていない項目も読むこと、止める理由とボタンがどの項目にも出ること、拒否した欄の項目へ切り替わること）。その欄に焦点が残ることは `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-6: a refusal about a field out of view leaves the focus on that field: …」を todo として置いた（#720）。
+- **R-7** — `tests/account-dialog-view.browser.test.mjs`「account-dialog-view R-7: …」。
 - **R-8** — `tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」（DOM の順と画面の上の位置）。
 
 ## 実現

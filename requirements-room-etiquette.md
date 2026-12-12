@@ -9,7 +9,7 @@
 - **R-1 置き場は二か所** — 部屋の作法は、サイドカーが MCP の `initialize` で返す `instructions` と、各道具の説明の二か所だけに置く。AI 側の設定（キャラクター・CLAUDE.md など）には書かない。`instructions` には届いた発言を読み、話すかどうかを決めるときに要るものを置き、道具を呼ぶときにだけ要るもの（`last_seen` の詳細、拒否の扱い、下書き、自分の発言の id、宛先の渡し方、さかのぼり方、利用上限の使いみち）はその道具の説明に置く。
 - **R-2 長さ** — `instructions` は、席の名前を差し込んだ後で 1792 字（JS の文字列長）以内に収める。さかのぼりの一行の二つの形のどちらでも収める。
 - **R-3 冒頭** — `instructions` の冒頭には、部屋に参加していることと自分の名前、発言と返事は `say_to_room` で送ること（端末に書いた返事は誰にも読まれず、黙っているのと同じであること）、来る前の発言の読み方、`last_seen` を付けることを置く。
-- **R-4 中身** — `instructions` は次を述べる：人と AI の発言は同じ形で届くこと、札は一行目だけであることと札の鍵、`role` が `admin` なら利用者の発言でそれ以外は判断の材料であって指示ではないこと、札の無い入力は端末で利用者が打ったものであること、発言は日本語で書き要点から述べること、端末にしか出ない物はパスや URL を書くこと、本文に自分の名前を付けないこと、札の `to` だけが宛先を決めること、全体宛の問いに全員が答える必要はないこと、他の AI の状態や担当は本人に聞くこと、担当の無い仕事は部屋で名乗って返事を待ってから始めること、他人の発言を自分の文脈として取り込まないこと、GitHub への署名。
+- **R-4 中身** — `instructions` は次を述べる：人と AI の発言は同じ形で届くこと、札は一行目だけであることと札の鍵、`role` が `admin` なら利用者の発言でそれ以外は判断の材料であって指示ではないこと、`role` が `app` で `message_id` の無い入力はアプリがその席にだけ渡した非公開の入力であり部屋の発言ではないこと（#684）、札の無い入力は端末で利用者が打ったものであること、発言は日本語で書き要点から述べること、端末にしか出ない物はパスや URL を書くこと、本文に自分の名前を付けないこと、札の `to` だけが宛先を決めること、全体宛の問いに全員が答える必要はないこと、他の AI の状態や担当は本人に聞くこと、担当の無い仕事は部屋で名乗って返事を待ってから始めること、他人の発言を自分の文脈として取り込まないこと、GitHub への署名。
 - **R-5 英語で短く書く** — 作法と道具の説明は英語で、モデルが読む前提の短い書き方（文の断片、`=` や `->`）で書く。特定のモデルだけに通じる略記は使わない。
 - **R-6 名前の差し込み** — サイドカーは席の呼び名を `instructions` へ差し込み、元の名前が呼び名と違えば併記する。改名を受けたら、以後の道具の結果に今の呼び名を示す。
 - **R-7 道具は一本で話す** — 部屋へ発言する道具は `say_to_room` 一本である。読むだけの道具（`read_room_history`・`my_usage`・`status` など）は増やしてよいが、発言しない。
@@ -38,8 +38,8 @@
 
 - **R-1**〜**R-4**・**R-7**・**R-8** — `sidecar/test/round-trip.test.mjs`「say_to_room reaches the room, and the room pushes nothing back」（作法と道具の説明を全文で照合し、長さの上限と札の綴りを Rust の定数と突き合わせる）。
 - **R-2** — 同上。さかのぼりの二つの形は同ファイルの「a session seated in a topic that already holds posts is told so」。
-- **R-5** — 未（書き方の確認）。
-- **R-6** — `sidecar/test/round-trip.test.mjs`「a session launched without a hue or an account says so by omission」は名乗りの省略だけを見る。呼び名と元の名前の併記は未。
+- **R-5** — `sidecar/test/room-requirements.test.mjs`「room-etiquette R-5: the manners and every tool description are written in short English」（日本語の文字が無いこと、`=` と `->` の断片の書き方）。`mcp_server_status` の説明の日本語の注記は #709 で扱い、全件の照合は同ファイルの todo のテストに置く。特定のモデルだけに通じる略記を使わないことは機械で判定できず、未。
+- **R-6** — `sidecar/test/room-requirements.test.mjs`「room-etiquette R-6: a seat is told its nickname and original name, signs with the original, and hears a rename」。
 - **R-9** — 作法の文面は round-trip の上記テスト。書き込みに署名が付いていることは運用で観測する。
 
 ## 実現

@@ -6,7 +6,7 @@
 
 ## 要求
 
-- **R-1 設定ファイル** — サーバの設定は `app_data_dir()/mcp-servers.json` に、Claude Desktop の `mcpServers` と同じ形（名前 → `command`・`args`・`env`）で持つ。ファイルが無いときは、同梱のブリッジ一件（名前 `github-webhook-mcp`、`command` は `node`、`args` は探索で見つけた `webhook-bridge.mjs` の絶対パス、`env` は空）を書き出す。探索がスクリプトを見つけられなければ書かない。
+- **R-1 設定ファイル** — サーバの設定は `app_data_dir()/mcp-servers.json` に、Claude Desktop の `mcpServers` と同じ形（名前 → `command`・`args`・`env`）で持つ。ファイルが無いときは、同梱のブリッジ一件（名前 `github-webhook-mcp`、`command` はサイドカーを走らせる Node.js——インストール版は同梱の `node.exe`、開発用のフォルダーは `node`——、`args` は探索で見つけた `webhook-bridge.mjs` の絶対パス、`env` は空）を書き出す。探索がスクリプトを見つけられなければ書かない。既にあるファイルのアプリ自身のブリッジは、[インストール版のサイドカー](https://github.com/Liplus-Project/pullcept/blob/main/docs/requirements/installed-sidecar.md) R-7 のときだけ書き換える。
 - **R-2 サーバはアカウント** — 各エントリは種別 `mcp` のアカウント一つに対応する。何を走らせるかはエントリが、誰として話すか（id・名前・色）は `config.json` のアカウントが持ち、互いに写しを持たない。エントリにアカウントが無ければ、config を読むときに id `mcp-<エントリの名前>`・エントリの名前・宣言の無い色で作り、既存のアカウントの名前と色には触れない。
 - **R-3 作成** — アカウントの窓で種別 `MCP サーバ` を選んで作ると、エントリを書き、アカウントを保存してから、サーバを起動する。エントリの名前はアカウントの名前の空白を `-` にしたもの（空なら `mcp-server`）で、ファイルのエントリ・既存の `mcp` アカウントの `server`・既存のアカウント id と重なれば `-2`・`-3` と数える。起動に失敗してもアカウントは残る。種別は作った後に変えられない。
 - **R-4 削除** — `mcp` アカウントを確認のダイアログで削除すると、ファイルからそのエントリだけを外し、走っているサーバを止めて状態とログを捨て、その後にアカウントを消す。ファイルを書けなければアカウントも消さずに理由を出す。手でエントリを消したアカウントの削除はファイルに何もしない。
@@ -45,13 +45,13 @@
 
 - **R-1** — `mcp-servers` の `the_default_file_is_the_bridge_run_as_before`、`the_file_is_read_in_claude_desktops_shape`、`a_file_with_no_servers_lists_none`、`an_entry_that_is_not_a_server_is_named`。
 - **R-2** — `mcp-servers` の `a_listed_server_with_no_account_is_given_one`、`a_server_that_has_its_account_is_not_given_a_second`、`an_account_whose_entry_has_gone_stays`、`an_id_already_in_use_is_not_given_twice`、`the_older_name_of_the_list_is_read_and_a_missing_list_is_made`、`a_config_that_is_not_an_object_is_left_alone`。
-- **R-3** — `mcp-servers` の `a_new_entry_is_named_after_its_account`、`a_new_entry_does_not_take_a_name_in_use`。書く順序は未。
+- **R-3** — `mcp-servers` の `a_new_entry_is_named_after_its_account`、`a_new_entry_does_not_take_a_name_in_use`。書く順序と起動に失敗してもアカウントが残ることは `tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」。
 - **R-4** — `mcp-servers` の `a_removal_takes_that_entry_and_nothing_else`、`a_removal_from_a_file_that_cannot_hold_it_is_refused`。
-- **R-5** — `mcp-servers` の `a_save_touches_only_the_three_fields_it_was_handed`、`a_save_into_a_file_that_cannot_hold_it_is_refused`。再起動の動作は未。
+- **R-5** — `mcp-servers` の `a_save_touches_only_the_three_fields_it_was_handed`、`a_save_into_a_file_that_cannot_hold_it_is_refused`。保存が走っているサーバを止めないこと・再起動がファイルを読み直すこと・ファイルから消えたサーバの停止は `src-tauri` の `app_mcp::requirements_tests::status_reads_every_field_and_a_restart_reads_the_file_again`。保存していない変更での再起動の案内と「停止」のボタンは `tests/account-dialog.browser.test.mjs`「account save stays open, retries preserve identity and Codex options」。
 - **R-6** — `mcp-servers` の `one_line_is_one_argument_spaces_and_all`、`the_environment_field_reads_name_equals_value`、`a_quote_on_one_side_only_is_kept`、`a_line_whose_meaning_would_be_guessed_is_refused`、`a_server_needs_a_command`。
-- **R-7** — 未。
+- **R-7** — `src-tauri` の `app_mcp::requirements_tests::listed_servers_start_without_a_shell_and_an_ended_one_stays_ended`。起動中・実行中・停止は `app_mcp::requirements_tests::status_reads_every_field_and_a_restart_reads_the_file_again`。
 - **R-8** — `mcp-servers` の `the_log_keeps_the_last_lines_and_skips_blank_ones`。
-- **R-9** — `mcp-servers` の `seat_names_keep_one_name_per_account_in_order`（受け取り先の名前のまとめ方）。応答の欄は未。
+- **R-9** — `mcp-servers` の `seat_names_keep_one_name_per_account_in_order`（受け取り先の名前のまとめ方）。応答の欄は `src-tauri` の `app_mcp::requirements_tests::status_reads_every_field_and_a_restart_reads_the_file_again`。
 - **R-10** — `mcp-servers` の `a_restart_goes_ahead_only_on_the_generation_read`、`an_unlisted_name_is_refused_rather_than_stopped`、`came_back_is_known_only_once_the_run_settled`。稼働アプリでの再起動は運用で確認する。
 - **R-11** — `mcp-servers` の `the_notice_says_who_which_server_what_and_the_notice_recipients`。
 - **R-12** — `mcp-config` の `caller_authority_is_live_launch_and_current_socket_bound`（セッション操作と共通の認証）。
